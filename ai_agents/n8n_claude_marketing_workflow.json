@@ -1,0 +1,164 @@
+{
+  "name": "Claude Marketing Agent - Instagram Facebook Leads",
+  "nodes": [
+    {
+      "id": "daily-trigger",
+      "name": "Daily Prospecting Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [120, 240],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lead-source",
+      "name": "Approved Social Lead Sources",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [360, 240],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "sources",
+              "type": "array",
+              "value": "={{ ['Instagram approved pages/comments', 'Facebook approved groups/pages/forms'] }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "claude-qualify",
+      "name": "Claude Lead Qualifier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [620, 240],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "predefinedCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": {
+          "model": "claude-3-5-sonnet-latest",
+          "max_tokens": 1200,
+          "messages": [
+            {
+              "role": "user",
+              "content": "You are a Marketing AI Agent. Score Instagram/Facebook online selling leads, draft first message, draft follow-up, and return JSON with score, temperature, reason, first_message, follow_up, assign_to."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "approval",
+      "name": "Human Approval Required",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [880, 240],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "approval_required",
+              "type": "boolean",
+              "value": true
+            },
+            {
+              "name": "next_step",
+              "type": "string",
+              "value": "Admin reviews message before Instagram/Facebook outreach"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "crm-handoff",
+      "name": "Assign Hot Leads To Sales",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1140, 240],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:3003/api/admin/automation/start",
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": {
+          "source": "n8n",
+          "agent": "Claude Marketing Agent",
+          "action": "assign_hot_social_leads"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily Prospecting Trigger": {
+      "main": [
+        [
+          {
+            "node": "Approved Social Lead Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Social Lead Sources": {
+      "main": [
+        [
+          {
+            "node": "Claude Lead Qualifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Lead Qualifier": {
+      "main": [
+        [
+          {
+            "node": "Human Approval Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval Required": {
+      "main": [
+        [
+          {
+            "node": "Assign Hot Leads To Sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

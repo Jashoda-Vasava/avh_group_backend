@@ -1,0 +1,2 @@
+# Starter worker uses only the Python standard library.
+# Add provider SDKs here when connecting live AI, email, CRM, queue, or database services.
